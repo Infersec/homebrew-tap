@@ -1,0 +1,63 @@
+name: Tap
+
+on:
+    pull_request:
+        paths:
+            - "Formula/**"
+    push:
+        branches:
+            - main
+        paths:
+            - "Formula/**"
+    schedule:
+        # Catch a formula that has drifted from what the bucket serves
+        - cron: "17 6 * * 1"
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        name: Audit formula
+        strategy:
+            fail-fast: false
+            matrix:
+                os:
+                    - macos-latest
+                    - ubuntu-latest
+        runs-on: ${{ matrix.os }}
+        env:
+            HOMEBREW_NO_AUTO_UPDATE: "1"
+            HOMEBREW_NO_INSTALL_CLEANUP: "1"
+            # Deliberately not setting HOMEBREW_NO_INSTALL_FROM_API: it forces
+            # a full homebrew-core git clone, which is minutes of CI time for
+            # nothing - third-party taps are git-cloned either way.
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            # A generated formula can regress just like hand-written Ruby: a
+            # placeholder that did not substitute, a hash that does not match
+            # the bytes on the bucket, a DSL keyword that has since been
+            # removed. These are the checks Homebrew itself documents for taps.
+            - name: brew style
+              run: brew style --formula Formula/infersec-conduit.rb
+
+            - name: brew audit
+              run: brew audit --formula --strict --online Formula/infersec-conduit.rb
+
+            - name: brew install smoke test
+              run: |
+                  set -euo pipefail
+                  # brew resolves infersec/tap/... from Library/Taps, so point
+                  # it at this checkout instead of cloning the published tap,
+                  # which would audit main rather than the change under review
+                  tap_dir="$(brew --repository)/Library/Taps/infersec/homebrew-tap"
+                  mkdir -p "$(dirname "$tap_dir")"
+                  rm -rf "$tap_dir"
+                  ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+                  brew install --formula infersec/tap/infersec-conduit
+                  infersec-conduit --version
+                  # `brew test` takes an installed formula name and has no
+                  # --formula switch
+                  brew test infersec/tap/infersec-conduit
