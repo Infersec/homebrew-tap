@@ -36,6 +36,17 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
 
+            # Unlike macOS, ubuntu-latest ships no Homebrew, so every brew call
+            # below would die with exit 127 without this
+            - name: Setup Homebrew
+              if: runner.os == 'Linux'
+              env:
+                  CI: "true"
+              run: |
+                  set -euo pipefail
+                  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+                  echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+
             # brew audit resolves formulae by name only (`brew audit [path]` is
             # disabled), refuses untrusted taps, and cannot clone the detached
             # HEAD actions/checkout leaves - hence stage, tap and trust.
