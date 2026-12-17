@@ -36,13 +36,9 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
 
-            # brew refuses to load a formula from an untrusted third-party tap,
-            # and audit resolves formulae by name only: `brew audit [path]` is
-            # disabled outright. So the checkout is staged as a throwaway git
-            # repo (actions/checkout leaves a detached HEAD, which `brew tap`
-            # cannot clone) and registered as the tap's remote, which makes the
-            # formula resolve as infersec/tap/conduit under review rather than
-            # whatever main publishes.
+            # brew audit resolves formulae by name only (`brew audit [path]` is
+            # disabled), refuses untrusted taps, and cannot clone the detached
+            # HEAD actions/checkout leaves - hence stage, tap and trust.
             - name: Register the checkout as infersec/tap
               run: |
                   set -euo pipefail
