@@ -36,26 +36,42 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
 
+            # brew refuses to load a formula from an untrusted third-party tap,
+            # and audit resolves formulae by name only: `brew audit [path]` is
+            # disabled outright. So the checkout is staged as a throwaway git
+            # repo (actions/checkout leaves a detached HEAD, which `brew tap`
+            # cannot clone) and registered as the tap's remote, which makes the
+            # formula resolve as infersec/tap/conduit under review rather than
+            # whatever main publishes.
+            - name: Register the checkout as infersec/tap
+              run: |
+                  set -euo pipefail
+                  stage="$RUNNER_TEMP/tap-stage"
+                  rm -rf "$stage"
+                  mkdir -p "$stage/Formula"
+                  cp Formula/*.rb "$stage/Formula/"
+                  git -C "$stage" init -q --initial-branch=main
+                  git -C "$stage" config user.name "tap-ci"
+                  git -C "$stage" config user.email "tap-ci@invalid"
+                  git -C "$stage" add -A
+                  git -C "$stage" commit -qm "formula under review"
+                  brew tap infersec/tap "$stage"
+                  brew trust infersec/tap
+                  brew tap-info infersec/tap
+
             # A generated formula can regress just like hand-written Ruby: a
             # placeholder that did not substitute, a hash that does not match
             # the bytes on the bucket, a DSL keyword that has since been
-            # removed. These are the checks Homebrew itself documents for taps.
+            # removed, or keywords in an order brew's auditor rejects.
             - name: brew style
-              run: brew style --formula Formula/conduit.rb
+              run: brew style --formula infersec/tap/conduit
 
             - name: brew audit
-              run: brew audit --formula --strict --online Formula/conduit.rb
+              run: brew audit --formula --strict --online infersec/tap/conduit
 
             - name: brew install smoke test
               run: |
                   set -euo pipefail
-                  # brew resolves infersec/tap/... from Library/Taps, so point
-                  # it at this checkout instead of cloning the published tap,
-                  # which would audit main rather than the change under review
-                  tap_dir="$(brew --repository)/Library/Taps/infersec/homebrew-tap"
-                  mkdir -p "$(dirname "$tap_dir")"
-                  rm -rf "$tap_dir"
-                  ln -s "$GITHUB_WORKSPACE" "$tap_dir"
                   brew install --formula infersec/tap/conduit
                   infersec-conduit --version
                   # `brew test` takes an installed formula name and has no
