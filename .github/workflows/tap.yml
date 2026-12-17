@@ -36,6 +36,18 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
 
+            # macOS runners ship Homebrew; ubuntu-latest does not, and a bare
+            # `brew` there dies with exit 127. Install it and put it on PATH for
+            # the following steps.
+            - name: Setup Homebrew
+              if: runner.os == 'Linux'
+              env:
+                  CI: "true"
+              run: |
+                  set -euo pipefail
+                  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+                  echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+
             # brew audit resolves formulae by name only (`brew audit [path]` is
             # disabled), refuses untrusted taps, and cannot clone the detached
             # HEAD actions/checkout leaves - hence stage, tap and trust.
