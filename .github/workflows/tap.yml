@@ -41,10 +41,10 @@ jobs:
             # the bytes on the bucket, a DSL keyword that has since been
             # removed. These are the checks Homebrew itself documents for taps.
             - name: brew style
-              run: brew style --formula Formula/infersec-conduit.rb
+              run: brew style --formula Formula/conduit.rb
 
             - name: brew audit
-              run: brew audit --formula --strict --online Formula/infersec-conduit.rb
+              run: brew audit --formula --strict --online Formula/conduit.rb
 
             - name: brew install smoke test
               run: |
@@ -56,8 +56,8 @@ jobs:
                   mkdir -p "$(dirname "$tap_dir")"
                   rm -rf "$tap_dir"
                   ln -s "$GITHUB_WORKSPACE" "$tap_dir"
-                  brew install --formula infersec/tap/infersec-conduit
+                  brew install --formula infersec/tap/conduit
                   infersec-conduit --version
                   # `brew test` takes an installed formula name and has no
                   # --formula switch
-                  brew test infersec/tap/infersec-conduit
+                  brew test infersec/tap/conduit
