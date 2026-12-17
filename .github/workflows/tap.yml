@@ -44,7 +44,11 @@ jobs:
                   CI: "true"
               run: |
                   set -euo pipefail
-                  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+                  # A command substitution would hide curl's exit status and run
+                  # an empty script, passing while brew stays missing
+                  installer="$(mktemp)"
+                  curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$installer"
+                  NONINTERACTIVE=1 /bin/bash "$installer"
                   echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
 
             # brew audit resolves formulae by name only (`brew audit [path]` is
