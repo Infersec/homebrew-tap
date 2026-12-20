@@ -1,15 +1,15 @@
 class Conduit < Formula
   desc "Infersec conduit agent for connecting local LLMs to the cloud"
   homepage "https://infersec.ai"
-  version "1.154.0"
+  version "1.154.1"
   license :cannot_represent
 
   if OS.linux? && Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-    url "https://files.infersec.ai/conduit/1.154.0/infersec-conduit-1.154.0-linux-x64.tar.gz"
-    sha256 "515f7f1f3509ffa47a27e74b30c2bf3ca2b525e9f474e53dd741fa3fd2e83e0e"
+    url "https://files.infersec.ai/conduit/1.154.1/infersec-conduit-1.154.1-linux-x64.tar.gz"
+    sha256 "442cdf63459b786c501b65c4d86f2afc18482473f9baf14ada9a98a449b5e806"
   elsif OS.mac? && Hardware::CPU.arm?
-    url "https://files.infersec.ai/conduit/1.154.0/infersec-conduit-1.154.0-macos-arm64.tar.gz"
-    sha256 "a6899f269514b36fe4dce2cc183e1a2b4fd694904f5c8375ab08151b991bba1f"
+    url "https://files.infersec.ai/conduit/1.154.1/infersec-conduit-1.154.1-macos-arm64.tar.gz"
+    sha256 "41df314e068e06c0673637f0d517c3c335aa0bef2d2598c01489bd354c3857c6"
   else
     on_macos do
       raise "Infersec Conduit provides macOS arm64 and Linux x64 builds. On Intel Macs use: npx @infersec/conduit"
